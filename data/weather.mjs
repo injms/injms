@@ -1,6 +1,15 @@
-const getWeather = async ({ latitude, longitude, apiKey }) => {
-  const weatherAPIURI = `https://api.openweathermap.org/data/2.5/weather?lat=${latitude}&lon=${longitude}&appid=${apiKey}`
-  const { weather } = await (await fetch(weatherAPIURI)).json()
+export const describeTemperature = (temperature) => {
+  // These thresholds use the metric temperature requested from OpenWeather.
+  // Below 10°C is cold, 10–17°C is mild, 18–29°C is warm, and 30°C or above is scorchio.
+  if (temperature < 10) return 'cold'
+  if (temperature < 18) return 'mild'
+  if (temperature < 30) return 'warm'
+  return 'scorchio'
+}
+
+const getWeather = async ({ latitude, longitude, apiKey, fetchImpl = fetch }) => {
+  const weatherAPIURI = `https://api.openweathermap.org/data/2.5/weather?lat=${latitude}&lon=${longitude}&appid=${apiKey}&units=metric`
+  const { weather, main } = await (await fetchImpl(weatherAPIURI)).json()
 
   // TODO: Use the more descriptive `description` rather than the `main`; this
   // will allow for `light thunderstorm`, `thunderstorm with heavy rain` etc
@@ -29,7 +38,7 @@ const getWeather = async ({ latitude, longitude, apiKey }) => {
     '502': 'chucking-it-down',
     '503': 'bucketing-it-down',
     '504': 'extremely rainy',
-    '511': 'cold and rainy',
+    '511': 'rainy',
     '520': 'slightly showery',
     '521': 'showery',
     '522': 'very showery',
@@ -40,8 +49,10 @@ const getWeather = async ({ latitude, longitude, apiKey }) => {
     '804': 'very cloudy',
   }
 
+  const conditions = idDictionary[weather[0].id.toString()] || dictionary[weather[0].main]
+
   return {
-    currently: idDictionary[weather[0].id.toString()] || dictionary[weather[0].main]
+    currently: `${describeTemperature(main.temp)} and ${conditions}`,
   }
 }
 
